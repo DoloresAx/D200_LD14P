@@ -1,24 +1,31 @@
 #include <Arduino.h>
 
-#define LED_PIN 48
+#define LIDAR_RX_PIN 18  // D200 TX (Pin 3) နှင့် ချိတ်ထားသည့် Pin
+#define LIDAR_TX_PIN 17  // မသုံးပါ (D200 PWR/RX ကို GND ချထားပြီးဖြစ်သည်)
+#define LIDAR_BAUD   230400
 
 void setup() {
   Serial.begin(115200);
-  delay(1000);
-  Serial.println("ESP32-S3 is working!");
+  unsigned long start = millis();
+  while (!Serial && (millis() - start < 3000)) {
+    delay(10);
+  }
+  Serial.println("ESP32-S3 D200 Raw Hex Debug စတင်နေပါပြီ...");
 
-  pinMode(48, OUTPUT);
-  pinMode(38, OUTPUT);
+  // LiDAR အတွက် Serial1 စတင်ခြင်း
+  Serial1.begin(LIDAR_BAUD, SERIAL_8N1, LIDAR_RX_PIN, LIDAR_TX_PIN);
 }
 
 void loop() {
-  digitalWrite(48, HIGH);
-  digitalWrite(38, HIGH);
-  Serial.println("ON");
-  delay(1000);
+  static int count = 0;
 
-  digitalWrite(48, LOW);
-  digitalWrite(38, LOW);
-  Serial.println("OFF");
-  delay(1000);
+  while (Serial1.available()) {
+    uint8_t b = Serial1.read();
+    Serial.printf("%02X ", b);
+    count++;
+
+    if (count % 16 == 0) {
+      Serial.println();
+    }
+  }
 }
